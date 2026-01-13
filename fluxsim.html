@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FluxSim V30 - Flow Simulation</title>
+    <style>
+        :root {
+            /* --- PALETTE INDEX.HTML (Corporate) --- */
+            --primary-navy: #0f172a;
+            --primary-blue: #1e3a5f;
+            --primary-light: #334155;
+            --accent-green: #15803d;
+            --accent-orange: #c2410c;
+            --accent-red: #b91c1c;
+            
+            --bg-app: #f1f5f9;
+            --bg-sidebar: #ffffff;
+            --bg-section: #f8fafc;
+            
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            
+            --rail-width: 72px;
+            --sidebar-width: 300px;
+            --radius-md: 6px;
+            --radius-lg: 8px;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+
+            /* --- PALETTE SIMULATION (Dark Mode conservé pour le centre) --- */
+            --sim-bg: #0f172a;
+            --sim-grid: #1e293b;
+            --sim-accent: #38bdf8;
+            --sim-purple: #a855f7;
+            --sim-success: #4ade80;
+            --sim-warning: #facc15;
+            --sim-danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-app);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            font-size: 13px;
+        }
+
+        /* --- 1. NAVIGATION RAIL --- */
+        .nav-rail {
+            width: var(--rail-width);
+            background: var(--primary-navy);
+            display: flex; flex-direction: column; align-items: center;
+            padding: 20px 0; z-index: 20; flex-shrink: 0; color: white;
+            justify-content: space-between;
+        }
+        .app-logo { font-weight: 800; font-size: 1.2rem; margin-bottom: 20px; color: white; letter-spacing: -1px; }
+        
+        .rail-btn {
+            width: 44px; height: 44px; border-radius: 12px; border: none;
+            background: transparent; color: #94a3b8; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s ease; margin-bottom: 10px;
+        }
+        .rail-btn:hover { background: rgba(255, 255, 255, 0.1); color: white; }
+        .rail-btn svg { width: 22px; height: 22px; }
+        .rail-btn.active { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+
+        /* --- 2. SIDEBARS --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-light);
+            display: flex; flex-direction: column; height: 100%; z-index: 10;
+        }
+        .sidebar.right {
+            border-right: none; border-left: 1px solid var(--border-light);
+        }
+
+        .sidebar-header {
+            padding: 15px 20px; border-bottom: 1px solid var(--border-light);
+            background: var(--bg-sidebar);
+        }
+        .sidebar-title { font-size: 0.85rem; font-weight: 700; color: var(--primary-navy); text-transform: uppercase; letter-spacing: 0.5px; }
+        .sidebar-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+
+        .scroll-area { flex: 1; overflow-y: auto; padding: 20px; }
+
+        .section-title {
+            font-size: 0.7rem; color: var(--text-muted); font-weight: 700; 
+            text-transform: uppercase; margin-bottom: 12px; margin-top: 20px;
+            padding-bottom: 5px; border-bottom: 1px solid var(--border-light);
+        }
+        .section-title:first-child { margin-top: 0; }
+
+        .control-group { margin-bottom: 15px; }
+        .label-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.75rem; font-weight: 600; color: var(--text-main); }
+        .val-display { color: var(--primary-blue); font-family: 'SF Mono', monospace; font-weight: 700; }
+
+        input[type=range] {
+            width: 100%; height: 6px; background: var(--bg-app); 
+            border-radius: 3px; outline: none; -webkit-appearance: none;
+            border: 1px solid var(--border-light);
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 16px; height: 16px; 
+            background: white; border: 2px solid var(--primary-blue); 
+            border-radius: 50%; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.1); }
+
+        .btn-group { display: flex; gap: 8px; margin-bottom: 15px; }
+        .btn {
+            flex: 1; padding: 10px; border: 1px solid var(--border-light); border-radius: var(--radius-md);
+            font-weight: 600; cursor: pointer; font-size: 0.75rem; transition: 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-primary { background: var(--primary-navy); color: white; border-color: var(--primary-navy); }
+        .btn-primary:hover { background: var(--primary-blue); }
+        .btn-secondary { background: white; color: var(--text-main); }
+        .btn-secondary:hover { background: var(--bg-app); }
+        .btn-danger { background: #fee2e2; color: var(--accent-red); border-color: #fecaca; }
+        .btn-danger:hover { background: #fecaca; }
+
+        /* --- 3. MAIN CONTENT (Simulation - DARK MODE) --- */
+        .main-content {
+            flex: 1; position: relative;
+            background: var(--sim-bg);
+            background-image: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            overflow: hidden;
+            cursor: grab;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .main-content:active { cursor: grabbing; }
+
+        #sim-svg { width: 95%; height: 95%; max-width: 1200px; max-height: 900px; }
+        #viewport { transition: transform 0.1s ease-out; transform-origin: center; }
+
+        .zone-shape { fill: rgba(30, 41, 59, 0.8); stroke: #475569; stroke-width: 2; transition: all 0.3s ease; }
+        
+        .zone-shape.status-active { stroke: var(--sim-success); fill: rgba(74, 222, 128, 0.15); }
+        .zone-shape.status-warning { stroke: var(--sim-warning); fill: rgba(250, 204, 21, 0.2); }
+        .zone-shape.status-alert { stroke: var(--sim-danger); fill: rgba(239, 68, 68, 0.25); }
+        .zone-shape.status-critical { stroke: var(--sim-purple); fill: rgba(168, 85, 247, 0.3); animation: pulseViolet 0.5s infinite alternate; }
+
+        @keyframes pulseViolet { 
+            0% { stroke: var(--sim-purple); stroke-opacity: 1; fill-opacity: 0.3; } 
+            100% { stroke: #fff; stroke-opacity: 0.8; fill-opacity: 0.6; } 
+        }
+
+        .zone-label-large { fill: #f8fafc; font-size: 14px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+        .zone-label { fill: #94a3b8; font-size: 12px; font-weight: 500; text-anchor: middle; pointer-events: none; }
+        .path-line { fill: none; stroke: var(--sim-accent); stroke-width: 2; stroke-dasharray: 6 4; opacity: 0.3; }
+        
+        .agent-circle { fill: #f97316; stroke: #fff; stroke-width: 2; }
+        .agent-text { fill: #fff; font-size: 11px; font-weight: bold; text-anchor: middle; dominant-baseline: middle; }
+
+        .room-instance { fill: rgba(255,255,255,0.05); stroke: var(--sim-accent); stroke-width: 1; opacity: 0.6; }
+        .room-instance.active { fill: rgba(56, 189, 248, 0.3); stroke: var(--sim-accent); stroke-width: 2; opacity: 1; }
+
+        .nav-controls {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: white; border: 1px solid var(--border-light);
+            border-radius: 30px; padding: 5px 15px;
+            display: flex; gap: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100;
+        }
+        .nav-btn {
+            background: none; border: none; color: var(--text-main);
+            width: 30px; height: 30px; border-radius: 50%;
+            cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center;
+        }
+        .nav-btn:hover { background: var(--bg-app); color: var(--primary-blue); }
+
+        /* --- 4. RIGHT SIDEBAR (STATS) --- */
+        .hero-card {
+            background: var(--bg-section); padding: 20px; border-bottom: 1px solid var(--border-light);
+            text-align: center;
+        }
+        .hero-val { font-size: 2.5rem; font-weight: 800; color: var(--text-main); line-height: 1; letter-spacing: -1px; }
+        .hero-lbl { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-bottom: 5px; }
+        .hero-sub { font-size: 0.8rem; color: var(--primary-blue); font-weight: 600; margin-top: 5px; }
+
+        /* NOUVEAU STYLE POUR LE COMPTEUR CASQUE */
+        .hero-headset-block {
+            margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--border-light);
+        }
+        .hero-headset-val {
+            font-size: 2.2rem; font-weight: 800; color: var(--text-main); font-family: 'SF Mono', monospace; line-height: 1;
+        }
+
+        .kpi-card {
+            background: white; border: 1px solid var(--border-light); border-radius: var(--radius-lg); 
+            padding: 15px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+        }
+        .kpi-head { font-size: 0.7rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; }
+        
+        .proj-table { width: 100%; font-size: 0.8rem; border-collapse: collapse; }
+        .proj-table td { padding: 4px 0; border-bottom: 1px dashed var(--border-light); }
+        .proj-table tr:last-child td { border-bottom: none; }
+        .proj-val { text-align: right; font-family: 'SF Mono', monospace; font-weight: 700; color: var(--text-main); }
+
+        .progress-bg { height: 6px; background: var(--bg-app); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+        .progress-bar { height: 100%; transition: width 0.3s; }
+
+        .log-console {
+            height: 120px; background: var(--bg-section); padding: 10px; 
+            font-family: 'SF Mono', monospace; font-size: 0.7rem; color: var(--text-muted); 
+            overflow-y: auto; border-top: 1px solid var(--border-light);
+        }
+        .log-item { margin-bottom: 4px; border-bottom: 1px solid var(--border-light); padding-bottom: 2px; }
+        
+        #fileInput { display: none; }
+    </style>
+</head>
+<body>
+
+    <nav class="nav-rail">
+        <div class="rail-top">
+            <div class="app-logo">FS</div>
+            
+            <button class="rail-btn" onclick="window.location.href='index.html'" title="Back to Home">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+            </button>
+            
+            <button class="rail-btn active" title="Flow Simulation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+            </button>
+        </div>
+    </nav>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title">Configuration</div>
+            <div class="sidebar-sub">Flow & Cluster Parameters</div>
+        </div>
+        <div class="scroll-area">
+            
+            <div class="btn-group">
+                <button id="btnStart" class="btn btn-primary">Start</button>
+                <button id="btnReset" class="btn btn-danger">Reset</button>
+            </div>
+
+            <div class="section-title">Files</div>
+            <div class="btn-group">
+                <button id="btnSave" class="btn btn-secondary">Save</button>
+                <button id="btnLoad" class="btn btn-secondary">Open</button>
+                <input type="file" id="fileInput" accept=".json">
+            </div>
+            <button id="btnExportAI" class="btn btn-secondary" style="width:100%; margin-top:5px; color:var(--sim-purple); border-color:var(--sim-purple);">
+                ✨ Export Data
+            </button>
+
+            <div class="section-title">Infrastructure</div>
+            <div class="control-group">
+                <div class="label-row"><span>Number of Rooms</span><span id="valRooms" class="val-display">1</span></div>
+                <input type="range" id="rngRooms" min="1" max="10" value="1" step="1">
+            </div>
+
+            <div class="section-title">Financial Parameters</div>
+            <div class="control-group"><div class="label-row"><span>Ticket Price</span><span id="valPriceTicket" class="val-display">15 €</span></div><input type="range" id="rngPriceTicket" min="10" max="100" value="15"></div>
+            <div class="control-group"><div class="label-row"><span>Shop Basket</span><span id="valPriceShop" class="val-display">1 €</span></div><input type="range" id="rngPriceShop" min="0" max="100" value="1"></div>
+
+            <div class="section-title">Flow (Per Room)</div>
+            <div class="control-group"><div class="label-row"><span>Interval (Density)</span><span id="valInterval" class="val-display">4 sec</span></div><input type="range" id="rngInterval" min="2" max="25" value="4" step="1"></div>
+            <div class="control-group"><div class="label-row"><span>Group Size</span><span id="valSize" class="val-display">6 p.</span></div><input type="range" id="rngSize" min="1" max="10" value="4"></div>
+            <div class="control-group"><div class="label-row"><span>Sim Speed</span><span id="valSpeed" class="val-display">x10</span></div><input type="range" id="rngSpeed" min="1" max="50" value="10"></div>
+
+            <div class="section-title">Durations (Minutes)</div>
+            <div class="control-group"><div class="label-row"><span>1. Briefing</span><span id="valDurWait" class="val-display">2m</span></div><input type="range" id="rngDurWait" min="0" max="10" value="2"></div>
+            <div class="control-group"><div class="label-row"><span>2. Onboarding</span><span id="valDurOnb" class="val-display">3m</span></div><input type="range" id="rngDurOnb" min="1" max="10" value="3"></div>
+            <div class="control-group"><div class="label-row"><span>3. Game (Z3-Z8)</span><span id="valDurGame" class="val-display">5m</span></div><input type="range" id="rngDurGame" min="2" max="15" value="5"></div>
+            <div class="control-group"><div class="label-row"><span>4. Offboarding</span><span id="valDurOff" class="val-display">2m</span></div><input type="range" id="rngDurOff" min="1" max="10" value="2"></div>
+            <div class="control-group"><div class="label-row"><span>5. Shop</span><span id="valDurShop" class="val-display">2m</span></div><input type="range" id="rngDurShop" min="0" max="10" value="2"></div>
+        </div>
+    </aside>
+
+    <div class="main-content" id="main-container">
+        <svg id="sim-svg" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid meet">
+            <defs>
+                <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L0,6 L9,3 z" fill="var(--sim-accent)" />
+                </marker>
+            </defs>
+
+            <g id="viewport">
+                <g id="layer-instances" transform="translate(50, 50)">
+                    <text x="0" y="-10" style="fill:#94a3b8; font-size:12px; letter-spacing:1px; font-weight:700;">ACTIVE ROOM FLEET:</text>
+                </g>
+
+                <g id="layer-zones">
+                    <rect x="50" y="650" width="180" height="100" rx="8" class="zone-shape" id="z-entry"></rect>
+                    <text x="140" y="690" class="zone-label-large">ENTRY</text>
+                    
+                    <rect x="250" y="650" width="140" height="100" rx="8" class="zone-shape" id="z-waiting"></rect>
+                    <text x="320" y="690" class="zone-label-large">WAITING</text>
+                    <text x="320" y="710" class="zone-label" id="lbl-waiting">2 min</text>
+
+                    <rect x="410" y="650" width="140" height="100" rx="8" class="zone-shape" id="z-shop"></rect>
+                    <text x="480" y="690" class="zone-label-large">SHOP</text>
+                    <text x="480" y="710" class="zone-label" id="lbl-shop">2 min</text>
+
+                    <rect x="570" y="650" width="180" height="100" rx="8" class="zone-shape" style="stroke-dasharray: 4; stroke: var(--sim-success);"></rect>
+                    <text x="660" y="700" class="zone-label-large" style="fill:var(--sim-success)">EXIT</text>
+
+                    <rect x="250" y="480" width="140" height="150" rx="8" class="zone-shape" id="z-onboarding"></rect>
+                    <text x="320" y="550" class="zone-label-large">ONBOARD</text>
+                    <rect x="410" y="480" width="140" height="150" rx="8" class="zone-shape" id="z-offboarding"></rect>
+                    <text x="480" y="550" class="zone-label-large">OFFBOARD</text>
+
+                    <rect x="250" y="320" width="100" height="140" rx="6" class="zone-shape" id="z-z4"></rect>
+                    <text x="300" y="390" class="zone-label-large">Z4</text>
+                    <rect x="350" y="320" width="100" height="140" rx="6" class="zone-shape" id="z-z3"></rect>
+                    <text x="400" y="390" class="zone-label-large">Z3</text>
+                    <rect x="450" y="320" width="100" height="140" rx="6" class="zone-shape" id="z-z8"></rect>
+                    <text x="500" y="390" class="zone-label-large">Z8</text>
+                    <rect x="250" y="180" width="100" height="140" rx="6" class="zone-shape" id="z-z5"></rect>
+                    <text x="300" y="250" class="zone-label-large">Z5</text>
+                    <rect x="350" y="180" width="100" height="140" rx="6" class="zone-shape" id="z-z6"></rect>
+                    <text x="400" y="250" class="zone-label-large">Z6</text>
+                    <rect x="450" y="180" width="100" height="140" rx="6" class="zone-shape" id="z-z7"></rect>
+                    <text x="500" y="250" class="zone-label-large">Z7</text>
+
+                    <text x="400" y="150" class="zone-label" style="font-size: 16px; letter-spacing: 4px; fill: var(--sim-accent);">MASTER ROOM VIEW (DETAIL)</text>
+                </g>
+
+                <path d="M 20 700 L 250 700 L 320 700 L 320 600 L 320 555 L 320 490 L 400 390 L 300 390 L 300 250 L 400 250 L 500 250 L 500 390 L 480 555 L 480 700 L 850 700" class="path-line" marker-end="url(#arrow)"/>
+                <g id="layer-agents"></g>
+            </g>
+        </svg>
+
+        <div class="nav-controls">
+            <button class="nav-btn" id="btnZoomOut" title="Zoom Out">-</button>
+            <button class="nav-btn" id="btnResetView" title="Reset View">⟲</button>
+            <button class="nav-btn" id="btnZoomIn" title="Zoom In">+</button>
+        </div>
+    </div>
+
+    <aside class="sidebar right">
+        
+        <div class="hero-card">
+            <div>
+                <div class="hero-lbl">Active Visitors</div>
+                <div id="kpi-visitors-hero" class="hero-val">0</div>
+                <div id="kpi-visitors-status" class="hero-sub">INACTIVE</div>
+            </div>
+
+            <div class="hero-headset-block">
+                <div class="hero-lbl" style="color:var(--sim-purple);">🎧 Headsets Used</div>
+                <div style="display:flex; justify-content:center; align-items:baseline; gap:5px;">
+                    <div id="kpi-headsets" class="hero-headset-val">0</div>
+                </div>
+                <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">
+                    on fleet (x<span id="lbl-multiplier-headset">1</span>)
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-header">
+            <div class="sidebar-title">KPI & Performance</div>
+            <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">
+                Cluster data (<span id="display-room-count">1 Room</span>)
+            </div>
+        </div>
+
+        <div class="scroll-area">
+            
+            <div class="kpi-card">
+                <div class="kpi-head">FORECAST REVENUE</div>
+                <table class="proj-table">
+                    <tr><td>1 Hour</td><td class="proj-val" id="proj-1h">0 €</td></tr>
+                    <tr><td>1 Day</td><td class="proj-val" id="proj-1d">0 €</td></tr>
+                    <tr><td>1 Week</td><td class="proj-val" id="proj-1w">0 €</td></tr>
+                    <tr><td>1 Month</td><td class="proj-val" id="proj-1m">0 €</td></tr>
+                </table>
+                <div style="font-size:0.65rem; color:var(--text-muted); text-align:right; margin-top:5px;">
+                    Multiplier : x<span id="lbl-multiplier-rev">1</span>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-head">YIELD (CA/m²)</div>
+                <div style="display:flex; align-items:baseline; gap:8px;">
+                    <span id="kpi-yield" style="font-size:1.8rem; font-weight:800; color:var(--primary-navy);">0</span>
+                    <span style="font-size:0.8rem; color:var(--text-muted);">€ / m²</span>
+                    <span id="yield-trend" style="font-weight:bold;"></span>
+                </div>
+                <div style="font-size:0.7rem; color:var(--text-muted); margin-top:5px;">
+                    Total Area : <span id="kpi-space-total" style="font-weight:700;">0</span> m²
+                    <br>(Game: <span id="kpi-space-game">0</span> | Reception: <span id="kpi-space-recep">0</span>)
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-head">SATURATION (AVERAGE)</div>
+                
+                <div style="margin-bottom:8px;">
+                    <div style="display:flex; justify-content:space-between; font-size:0.7rem; font-weight:600;">
+                        <span>Game Zones (VR)</span><span id="sat-game-val">0%</span>
+                    </div>
+                    <div class="progress-bg"><div id="sat-game-bar" class="progress-bar" style="background:var(--primary-blue); width:0%"></div></div>
+                </div>
+
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.7rem; font-weight:600;">
+                        <span>Reception</span><span id="sat-recep-val">0%</span>
+                    </div>
+                    <div class="progress-bg"><div id="sat-recep-bar" class="progress-bar" style="background:var(--text-muted); width:0%"></div></div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-head">SYSTEM STATUS</div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span id="sys-status-text" style="font-weight:800; font-size:0.9rem;">QUIET</span>
+                </div>
+                <div class="progress-bg" style="height:4px; margin-top:6px;">
+                    <div id="sys-bar" class="progress-bar" style="width:0%; background:#94a3b8;"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="log-console" id="log-console">
+            <div class="log-item">System V30 (Cluster) ready.</div>
+        </div>
+    </aside>
+
+    <script>
+        // --- LOGIQUE JS (INCHANGÉE) ---
+        
+        // --- CONFIG & ZONES ---
+        const ZONES = {
+            entry: { id: 'z-entry', type: 'transit', capacity: 5, category: 'reception' },
+            waiting: { id: 'z-waiting', type: 'work', capacity: 2, category: 'reception' },
+            onboarding: { id: 'z-onboarding', type: 'work', capacity: 2, category: 'reception' },
+            transit: { id: null, type: 'transit', capacity: 100, category: 'reception' }, 
+            z3: { id: 'z-z3', type: 'work', capacity: 1, category: 'game' },
+            z4: { id: 'z-z4', type: 'work', capacity: 1, category: 'game' },
+            z5: { id: 'z-z5', type: 'work', capacity: 1, category: 'game' },
+            z6: { id: 'z-z6', type: 'work', capacity: 1, category: 'game' },
+            z7: { id: 'z-z7', type: 'work', capacity: 1, category: 'game' },
+            z8: { id: 'z-z8', type: 'work', capacity: 1, category: 'game' },
+            offboarding: { id: 'z-offboarding', type: 'work', capacity: 2, category: 'reception' },
+            shop: { id: 'z-shop', type: 'work', capacity: 3, category: 'reception' },
+            exit: { id: null, type: 'exit', capacity: 100, category: 'reception' }
+        };
+
+        const WAYPOINTS = [
+            { x: 20, y: 700, zone: 'entry' }, { x: 140, y: 700, zone: 'entry' },
+            { x: 250, y: 700, zone: 'waiting' }, { x: 320, y: 700, zone: 'waiting' },
+            { x: 320, y: 600, zone: 'transit' }, { x: 320, y: 555, zone: 'onboarding' },
+            { x: 320, y: 490, zone: 'transit' },
+            { x: 400, y: 390, zone: 'z3' }, { x: 300, y: 390, zone: 'z4' },
+            { x: 300, y: 250, zone: 'z5' }, { x: 400, y: 250, zone: 'z6' },
+            { x: 500, y: 250, zone: 'z7' }, { x: 500, y: 390, zone: 'z8' },
+            { x: 480, y: 555, zone: 'offboarding' }, { x: 480, y: 700, zone: 'shop' },
+            { x: 850, y: 700, zone: 'exit' }
+        ];
+
+        const State = {
+            running: false,
+            groups: [],
+            lastTime: 0,
+            lastSpawn: 0,
+            groupId: 1,
+            simulatedTime: 0,
+            exitTimes: [], 
+            zoneCounts: {}, 
+            stats: { visitors: 0, groupsDone: 0, revTickets: 0, revShop: 0, totalSatisfaction: 0, shopTransCount: 0 },
+            prevYield: 0
+        };
+
+        let Params = {
+            numRooms: 1,
+            speed: 10, interval: 4, groupSize: 6, priceTicket: 15, priceShop: 1,
+            durations: { waiting: 2, onboarding: 3, game: 5, offboarding: 2, shop: 2 }
+        };
+
+        let FIXED_SURFACE_PER_ROOM = 0;
+
+        function calcFixedSurface() {
+            let capTotal = 0;
+            capTotal += 6; // Game zones
+            capTotal += 2; // Waiting
+            capTotal += 2; // Onboard
+            capTotal += 2; // Offboard
+            capTotal += 3; // Shop
+            capTotal += 5; // Entry
+            FIXED_SURFACE_PER_ROOM = capTotal * 5; 
+            updateSurfaceDisplay();
+        }
+
+        function updateSurfaceDisplay() {
+            const totalSurf = FIXED_SURFACE_PER_ROOM * Params.numRooms;
+            if(document.getElementById('lbl-fixed-surf'))
+                document.getElementById('lbl-fixed-surf').innerText = totalSurf;
+        }
+
+        const els = {
+            svgAgents: document.getElementById('layer-agents'),
+            layerInstances: document.getElementById('layer-instances'),
+            log: document.getElementById('log-console'),
+            btnStart: document.getElementById('btnStart'),
+            btnReset: document.getElementById('btnReset'),
+            btnSave: document.getElementById('btnSave'),
+            btnLoad: document.getElementById('btnLoad'),
+            btnExportAI: document.getElementById('btnExportAI'),
+            fileInput: document.getElementById('fileInput'),
+            inputs: {
+                numRooms: document.getElementById('rngRooms'),
+                speed: document.getElementById('rngSpeed'),
+                interval: document.getElementById('rngInterval'),
+                size: document.getElementById('rngSize'),
+                priceTicket: document.getElementById('rngPriceTicket'),
+                priceShop: document.getElementById('rngPriceShop'),
+                durWait: document.getElementById('rngDurWait'),
+                durOnb: document.getElementById('rngDurOnb'),
+                durGame: document.getElementById('rngDurGame'),
+                durOff: document.getElementById('rngDurOff'),
+                durShop: document.getElementById('rngDurShop')
+            },
+            displays: {
+                numRooms: document.getElementById('valRooms'),
+                speed: document.getElementById('valSpeed'),
+                interval: document.getElementById('valInterval'),
+                size: document.getElementById('valSize'),
+                priceTicket: document.getElementById('valPriceTicket'),
+                priceShop: document.getElementById('valPriceShop'),
+                durWait: document.getElementById('valDurWait'),
+                durOnb: document.getElementById('valDurOnb'),
+                durGame: document.getElementById('valDurGame'),
+                durOff: document.getElementById('valDurOff'),
+                durShop: document.getElementById('valDurShop')
+            },
+            kpi: {
+                visHero: document.getElementById('kpi-visitors-hero'),
+                visStatus: document.getElementById('kpi-visitors-status'),
+                headsets: document.getElementById('kpi-headsets'),
+                proj1h: document.getElementById('proj-1h'),
+                proj1d: document.getElementById('proj-1d'),
+                proj1w: document.getElementById('proj-1w'),
+                proj1m: document.getElementById('proj-1m'),
+                spaceTotal: document.getElementById('kpi-space-total'),
+                spaceGame: document.getElementById('kpi-space-game'),
+                spaceRecep: document.getElementById('kpi-space-recep'),
+                yield: document.getElementById('kpi-yield'),
+                yieldTrend: document.getElementById('yield-trend'),
+                satGameVal: document.getElementById('sat-game-val'),
+                satGameBar: document.getElementById('sat-game-bar'),
+                satRecepVal: document.getElementById('sat-recep-val'),
+                satRecepBar: document.getElementById('sat-recep-bar'),
+                sysBar: document.getElementById('sys-bar'),
+                sysTxt: document.getElementById('sys-status-text'),
+                lblMultRev: document.getElementById('lbl-multiplier-rev'),
+                lblMultHead: document.getElementById('lbl-multiplier-headset'),
+                displayRoomCount: document.getElementById('display-room-count')
+            },
+            nav: {
+                container: document.getElementById('main-container'),
+                viewport: document.getElementById('viewport'),
+                btnZoomIn: document.getElementById('btnZoomIn'),
+                btnZoomOut: document.getElementById('btnZoomOut'),
+                btnReset: document.getElementById('btnResetView')
+            }
+        };
+
+        function log(msg) {
+            const div = document.createElement('div');
+            div.className = 'log-item';
+            const time = new Date().toLocaleTimeString().split(' ')[0];
+            div.innerHTML = `<span style="color:var(--primary-blue)">[${time}]</span> ${msg}`;
+            if(els.log) els.log.prepend(div);
+        }
+
+        // --- GESTION FICHIERS ---
+        async function saveDataToFile(content, filename, type) {
+            try {
+                if (window.showSaveFilePicker) {
+                    const handle = await window.showSaveFilePicker({
+                        suggestedName: filename,
+                        types: [{
+                            description: type === 'application/json' ? 'JSON File' : 'Text File',
+                            accept: { [type]: type === 'application/json' ? ['.json'] : ['.txt'] },
+                        }],
+                    });
+                    const writable = await handle.createWritable();
+                    await writable.write(content);
+                    await writable.close();
+                    log(`Save successful : ${filename}`);
+                    return;
+                }
+            } catch (err) { if (err.name === 'AbortError') return; }
+            const blob = new Blob([content], {type: type});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+        }
+
+        function setupFileHandling() {
+            els.btnSave.onclick = () => {
+                const data = JSON.stringify(Params, null, 2);
+                saveDataToFile(data, 'fluxsim_cluster_config.json', 'application/json');
+            };
+            els.btnLoad.onclick = () => { els.fileInput.value = ''; els.fileInput.click(); };
+            els.fileInput.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const loadedParams = JSON.parse(e.target.result);
+                        if(loadedParams.durations) {
+                            Params.durations = { ...Params.durations, ...loadedParams.durations };
+                            delete loadedParams.durations;
+                        }
+                        Object.assign(Params, loadedParams);
+                        updateInputsFromParams();
+                        updateSurfaceDisplay(); 
+                        renderRoomInstances(); 
+                        log(`Config "${file.name}" loaded.`);
+                    } catch(err) { console.error(err); log("Error: Invalid file."); }
+                };
+                reader.readAsText(file);
+            };
+            els.btnExportAI.onclick = exportAIData;
+        }
+
+        function exportAIData() {
+            const activeCount = State.groups.reduce((acc, g) => acc + g.size, 0) * Params.numRooms;
+            const date = new Date().toLocaleString();
+            
+            const prompt = `
+*** AI ANALYSIS PROMPT - MULTI-ROOM FLUXSIM ***
+ROLE: You are an expert in multi-site Yield Management.
+CONTEXT: Simulation of a cluster of ${Params.numRooms} VR rooms.
+
+GLOBAL DATA (CUMULATIVE):
+- Date: ${date}
+- Number of Rooms: ${Params.numRooms}
+- Total Active Visitors: ${activeCount} pax
+- Total Active Headsets: ${els.kpi.headsets.innerText}
+- Global Yield (Revenue/Day/m²): ${els.kpi.yield.innerText}
+- Global Status: ${els.kpi.sysTxt.innerText}
+
+KEY INDICATORS (KPI):
+- 1 Day Revenue Projection: ${els.kpi.proj1d.innerText}
+- Average Saturation Rate: ${els.kpi.satGameVal.innerText}
+
+BASE PARAMETERS (PER ROOM):
+${JSON.stringify(Params, null, 2)}
+
+TASK:
+1. Analyze global fleet profitability.
+2. Suggest if we should open or close rooms (increase/decrease count) based on saturation.
+`;
+            saveDataToFile(prompt, 'fluxsim_analyse_cluster.txt', 'text/plain');
+        }
+
+        function updateInputsFromParams() {
+            const setInput = (key, val, textFn) => {
+                if(els.inputs[key]) els.inputs[key].value = val;
+                if(els.displays[key]) els.displays[key].innerText = textFn ? textFn(val) : val;
+            };
+
+            setInput('numRooms', Params.numRooms, v => v + ' Room(s)');
+            setInput('speed', Params.speed, v => 'x' + v);
+            setInput('interval', Params.interval, v => v + ' sec');
+            setInput('size', Params.groupSize, v => v + ' p.');
+            setInput('priceTicket', Params.priceTicket, v => v + ' €');
+            setInput('priceShop', Params.priceShop, v => v + ' €');
+
+            setInput('durWait', Params.durations.waiting, v => v + 'm');
+            setInput('durOnb', Params.durations.onboarding, v => v + 'm');
+            setInput('durGame', Params.durations.game, v => v + 'm');
+            setInput('durOff', Params.durations.offboarding, v => v + 'm');
+            setInput('durShop', Params.durations.shop, v => v + 'm');
+
+            if(document.getElementById('lbl-waiting')) document.getElementById('lbl-waiting').innerText = Params.durations.waiting + " min";
+            if(document.getElementById('lbl-shop')) document.getElementById('lbl-shop').innerText = Params.durations.shop + " min";
+        }
+
+        function renderRoomInstances() {
+            const layer = els.layerInstances;
+            while(layer.children.length > 1) { layer.removeChild(layer.lastChild); }
+
+            const startX = 0; const startY = 10; const boxSize = 25; const gap = 5; const cols = 5;
+
+            for (let i = 0; i < Params.numRooms; i++) {
+                const col = i % cols;
+                const row = Math.floor(i / cols);
+                const x = startX + (col * (boxSize + gap));
+                const y = startY + (row * (boxSize + gap));
+                
+                const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                rect.setAttribute("x", x); rect.setAttribute("y", y);
+                rect.setAttribute("width", boxSize); rect.setAttribute("height", boxSize);
+                rect.setAttribute("rx", 3);
+                rect.setAttribute("class", i === 0 ? "room-instance active" : "room-instance");
+                
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                text.setAttribute("x", x + boxSize/2); text.setAttribute("y", y + boxSize/2 + 4);
+                text.setAttribute("text-anchor", "middle"); text.setAttribute("font-size", "10px");
+                text.setAttribute("fill", "#fff"); text.textContent = (i + 1);
+
+                layer.appendChild(rect); layer.appendChild(text);
+            }
+        }
+
+        // --- NAV ---
+        let viewState = { scale: 1, x: 0, y: 0, isDragging: false, startX: 0, startY: 0 };
+        function initNav() {
+            const container = els.nav.container;
+            container.addEventListener('mousedown', (e) => {
+                if(e.target.tagName === 'BUTTON') return;
+                viewState.isDragging = true;
+                viewState.startX = e.clientX - viewState.x;
+                viewState.startY = e.clientY - viewState.y;
+                container.style.cursor = 'grabbing';
+            });
+            window.addEventListener('mouseup', () => {
+                viewState.isDragging = false;
+                container.style.cursor = 'grab';
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!viewState.isDragging) return;
+                viewState.x = e.clientX - viewState.startX;
+                viewState.y = e.clientY - viewState.startY;
+                updateTransform();
+            });
+            container.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const scaleAmount = -e.deltaY * 0.001;
+                viewState.scale += scaleAmount;
+                viewState.scale = Math.min(Math.max(0.5, viewState.scale), 4);
+                updateTransform();
+            });
+            els.nav.btnZoomIn.onclick = () => { viewState.scale = Math.min(viewState.scale + 0.2, 4); updateTransform(); };
+            els.nav.btnZoomOut.onclick = () => { viewState.scale = Math.max(viewState.scale - 0.2, 0.5); updateTransform(); };
+            els.nav.btnReset.onclick = () => {
+                viewState = { scale: 1, x: 0, y: 0, isDragging: false, startX: 0, startY: 0 };
+                updateTransform();
+            };
+        }
+        function updateTransform() {
+            els.nav.viewport.style.transform = `translate(${viewState.x}px, ${viewState.y}px) scale(${viewState.scale})`;
+        }
+
+        // --- SIM LOGIC ---
+        function init() {
+            calcFixedSurface();
+            bindInputs();
+            initNav();
+            setupFileHandling();
+            renderRoomInstances(); 
+            requestAnimationFrame(loop);
+        }
+
+        function bindInputs() {
+            const link = (key, paramKey, subKey, unit, displayFn) => {
+                if(!els.inputs[key]) return;
+                els.inputs[key].addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    if(subKey) Params[paramKey][subKey] = val;
+                    else Params[paramKey] = val;
+                    
+                    const dispVal = displayFn ? displayFn(val) : val + unit;
+                    if(els.displays[key]) els.displays[key].innerText = dispVal;
+                    
+                    if(key === 'durWait') document.getElementById('lbl-waiting').innerText = val + " min";
+                    if(key === 'durShop') document.getElementById('lbl-shop').innerText = val + " min";
+                    if(key === 'numRooms') {
+                        renderRoomInstances();
+                        updateSurfaceDisplay();
+                        els.kpi.displayRoomCount.innerText = val + (val > 1 ? " Rooms" : " Room");
+                        els.kpi.lblMultRev.innerText = val;
+                        els.kpi.lblMultHead.innerText = val;
+                    }
+                });
+            };
+            
+            link('numRooms', 'numRooms', null, ' Room(s)');
+            link('speed', 'speed', null, '', v => 'x' + v);
+            link('interval', 'interval', null, ' sec');
+            link('size', 'groupSize', null, ' p.');
+            link('priceTicket', 'priceTicket', null, ' €');
+            link('priceShop', 'priceShop', null, ' €');
+            link('durWait', 'durations', 'waiting', 'm');
+            link('durOnb', 'durations', 'onboarding', 'm');
+            link('durGame', 'durations', 'game', 'm');
+            link('durOff', 'durations', 'offboarding', 'm');
+            link('durShop', 'durations', 'shop', 'm');
+            
+            els.btnStart.onclick = toggleSim;
+            els.btnReset.onclick = resetSim;
+        }
+
+        function toggleSim() {
+            State.running = !State.running;
+            els.btnStart.innerText = State.running ? "Pause" : "Resume";
+            els.btnStart.classList.toggle('btn-primary');
+            if(State.running) State.lastTime = performance.now();
+        }
+
+        function resetSim() {
+            State.running = false;
+            State.groups = [];
+            State.exitTimes = [];
+            State.zoneCounts = {};
+            State.simulatedTime = 0;
+            State.stats = { visitors: 0, groupsDone: 0, revTickets: 0, revShop: 0, totalSatisfaction: 0, shopTransCount: 0 };
+            State.groupId = 1;
+            State.prevYield = 0;
+            els.svgAgents.innerHTML = '';
+            els.btnStart.innerText = "Start";
+            els.btnStart.classList.add('btn-primary');
+            document.querySelectorAll('.zone-shape').forEach(el => el.className.baseVal = "zone-shape");
+            updateStatsUI();
+            log("Full reset.");
+        }
+
+        function createGroup() {
+            const g = {
+                id: State.groupId++,
+                size: Params.groupSize,
+                x: WAYPOINTS[0].x,
+                y: WAYPOINTS[0].y,
+                targetIdx: 1,
+                state: 'moving', 
+                timer: 0,
+                dom: null,
+                satisfaction: 100,
+                currentZone: 'entry',
+                hasPaidShop: false
+            };
+            const grp = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            grp.setAttribute("class", "agent-group");
+            
+            const hue = (g.id * 137.508) % 360; 
+            const color = `hsl(${hue}, 70%, 50%)`;
+            
+            grp.innerHTML = `<circle r="14" class="agent-circle" style="fill:${color}" /><text class="agent-text" dy="1">${g.size}</text>`;
+            els.svgAgents.appendChild(grp);
+            g.dom = grp;
+            State.groups.push(g);
+            State.stats.revTickets += (g.size * Params.priceTicket);
+        }
+
+        function loop(timestamp) {
+            if (!State.running) {
+                requestAnimationFrame(loop);
+                return;
+            }
+            const dt = (timestamp - State.lastTime) / 1000;
+            State.lastTime = timestamp;
+            
+            if(dt > 0.1) {
+                requestAnimationFrame(loop);
+                return;
+            }
+
+            State.simulatedTime += dt * Params.speed;
+            const intervalReal = Params.interval / (Params.speed / 5);
+            
+            if (timestamp - State.lastSpawn > intervalReal * 1000) {
+                createGroup();
+                State.lastSpawn = timestamp;
+            }
+            
+            for(let k in ZONES) State.zoneCounts[k] = 0;
+            
+            updateGroups(dt);
+            updateZoneColors();
+            updateStatsUI();
+            requestAnimationFrame(loop);
+        }
+
+        function updateGroups(dt) {
+            const speedPx = 60 * dt * Params.speed;
+            for (let i = State.groups.length - 1; i >= 0; i--) {
+                const g = State.groups[i];
+                const target = WAYPOINTS[g.targetIdx];
+                
+                if(g.currentZone) State.zoneCounts[g.currentZone]++;
+                
+                if (g.state === 'moving') {
+                    const dx = target.x - g.x;
+                    const dy = target.y - g.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    
+                    if (dist < 5) {
+                        g.x = target.x; g.y = target.y;
+                        const zoneName = target.zone;
+                        const zoneDef = ZONES[zoneName];
+                        
+                        if (zoneName === 'exit') {
+                            removeGroup(i);
+                            continue;
+                        }
+                        
+                        if (zoneDef && zoneDef.type === 'work') {
+                            g.state = 'working';
+                            g.timer = 0;
+                            g.currentZone = zoneName;
+                            
+                            if (zoneName === 'shop' && !g.hasPaidShop) {
+                                g.hasPaidShop = true;
+                                const ratio = Math.max(0.1, g.satisfaction / 100);
+                                State.stats.revShop += (g.size * Params.priceShop * ratio);
+                                State.stats.shopTransCount++;
+                            }
+                        } else {
+                            g.targetIdx++;
+                            g.currentZone = zoneName;
+                        }
+                    } else {
+                        g.x += (dx/dist) * speedPx;
+                        g.y += (dy/dist) * speedPx;
+                    }
+                } else if (g.state === 'working') {
+                    const targetZone = WAYPOINTS[g.targetIdx].zone;
+                    let dur = 2; 
+                    if(targetZone === 'waiting') dur = Params.durations.waiting;
+                    else if(targetZone === 'onboarding') dur = Params.durations.onboarding;
+                    else if(targetZone === 'offboarding') dur = Params.durations.offboarding;
+                    else if(targetZone === 'shop') dur = Params.durations.shop;
+                    else dur = Params.durations.game;
+                    
+                    g.timer += dt * (Params.speed / 2);
+                    
+                    if (g.timer >= dur) {
+                        g.state = 'moving';
+                        g.targetIdx++;
+                    }
+                }
+                if(g.dom) g.dom.setAttribute('transform', `translate(${g.x}, ${g.y})`);
+            }
+        }
+
+        function updateZoneColors() {
+            for(let k in ZONES) {
+                const z = ZONES[k];
+                if(!z.id) continue;
+                const el = document.getElementById(z.id);
+                if(!el) continue;
+
+                const count = State.zoneCounts[k] || 0;
+                const cap = z.capacity;
+                
+                el.classList.remove('status-active', 'status-warning', 'status-alert', 'status-critical');
+                
+                if(count > 0) {
+                    if(count <= cap) el.classList.add('status-active');
+                    else if(count <= cap + 1) { el.classList.add('status-warning'); penalty(k, 0.05); }
+                    else if(count <= cap + 2) { el.classList.add('status-alert'); penalty(k, 0.2); }
+                    else { el.classList.add('status-critical'); penalty(k, 0.5); }
+                }
+            }
+        }
+
+        function penalty(zoneKey, val) {
+            State.groups.forEach(g => {
+                if(g.currentZone === zoneKey) {
+                    g.satisfaction = Math.max(0, g.satisfaction - val);
+                }
+            });
+        }
+
+        function removeGroup(index) {
+            const g = State.groups[index];
+            if(g.dom) g.dom.remove();
+            State.groups.splice(index, 1);
+            State.stats.groupsDone++;
+            State.stats.totalSatisfaction += g.satisfaction;
+        }
+
+        // --- CALCULS STATS (AVEC MULTIPLICATEUR SALLES) ---
+        function updateStatsUI() {
+            const multiplier = Params.numRooms;
+            let unitActive = 0, unitGame = 0, unitRecep = 0, groupsInGame = 0, groupsInRecep = 0;
+
+            State.groups.forEach(g => {
+                unitActive += g.size;
+                const zoneInfo = ZONES[g.currentZone];
+                if (zoneInfo) {
+                    if (zoneInfo.category === 'game') { unitGame += g.size; groupsInGame++; }
+                    else if (zoneInfo.category === 'reception') { unitRecep += g.size; groupsInRecep++; }
+                }
+            });
+
+            const totalActive = unitActive * multiplier;
+            const totalGame = unitGame * multiplier;
+            const totalRecep = unitRecep * multiplier;
+
+            els.kpi.visHero.innerText = totalActive;
+            els.kpi.headsets.innerText = totalGame;
+            els.kpi.lblMultRev.innerText = multiplier;
+            els.kpi.lblMultHead.innerText = multiplier;
+            els.kpi.displayRoomCount.innerText = multiplier + (multiplier > 1 ? " Rooms" : " Room");
+
+            if (totalActive > 0) {
+                els.kpi.visStatus.innerText = "ACTIVE";
+                els.kpi.visStatus.style.color = "var(--accent-green)";
+            } else {
+                els.kpi.visStatus.innerText = "INACTIVE";
+                els.kpi.visStatus.style.color = "var(--text-muted)";
+            }
+
+            const liveValUnit = (unitActive * Params.priceTicket);
+            const shopEstUnit = (unitActive * 0.5 * Params.priceShop);
+            const pHourUnit = liveValUnit + shopEstUnit;
+            const pHourTotal = pHourUnit * multiplier;
+            const pDayTotal = pHourTotal * 8;
+            
+            els.kpi.proj1h.innerText = Math.round(pHourTotal).toLocaleString() + " €";
+            els.kpi.proj1d.innerText = Math.round(pDayTotal).toLocaleString() + " €";
+            els.kpi.proj1w.innerText = Math.round(pDayTotal * 7).toLocaleString() + " €";
+            els.kpi.proj1m.innerText = Math.round(pDayTotal * 31).toLocaleString() + " €";
+
+            const areaGame = totalGame * 5;
+            const areaRecep = totalRecep * 5;
+            els.kpi.spaceTotal.innerText = areaGame + areaRecep;
+            els.kpi.spaceGame.innerText = areaGame;
+            els.kpi.spaceRecep.innerText = areaRecep;
+
+            const totalFixedSurface = FIXED_SURFACE_PER_ROOM * multiplier;
+            let yieldVal = 0;
+            if (totalFixedSurface > 0) yieldVal = pDayTotal / totalFixedSurface;
+            
+            els.kpi.yield.innerText = yieldVal.toFixed(1);
+
+            const trendEl = els.kpi.yieldTrend;
+            if(yieldVal > State.prevYield + 0.1) { trendEl.innerText = "↗"; trendEl.style.color = "var(--accent-green)"; }
+            else if(yieldVal < State.prevYield - 0.1) { trendEl.innerText = "↘"; trendEl.style.color = "var(--accent-red)"; }
+            else { trendEl.innerText = "-"; trendEl.style.color = "var(--text-muted)"; }
+            State.prevYield = yieldVal;
+
+            let satGame = 0; if (6 > 0) satGame = (groupsInGame / 6) * 100;
+            let satRecep = 0; if (14 > 0) satRecep = (groupsInRecep / 14) * 100;
+            if(satGame > 100) satGame = 100; if(satRecep > 100) satRecep = 100;
+
+            els.kpi.satGameVal.innerText = Math.round(satGame) + "%";
+            els.kpi.satGameBar.style.width = satGame + "%";
+            els.kpi.satRecepVal.innerText = Math.round(satRecep) + "%";
+            els.kpi.satRecepBar.style.width = satRecep + "%";
+
+            const maxSat = Math.max(satGame, satRecep);
+            els.kpi.sysBar.style.width = maxSat + "%";
+            
+            if (maxSat > 95) {
+                els.kpi.sysTxt.innerText = "CRITICAL"; els.kpi.sysTxt.style.color = "var(--accent-red)";
+                els.kpi.sysBar.style.background = "var(--accent-red)";
+            } else if (maxSat > 80) {
+                els.kpi.sysTxt.innerText = "INTENSE"; els.kpi.sysTxt.style.color = "var(--accent-orange)";
+                els.kpi.sysBar.style.background = "var(--accent-orange)";
+            } else if (maxSat > 40) {
+                els.kpi.sysTxt.innerText = "OPTIMAL"; els.kpi.sysTxt.style.color = "var(--accent-green)";
+                els.kpi.sysBar.style.background = "var(--accent-green)";
+            } else {
+                els.kpi.sysTxt.innerText = "QUIET"; els.kpi.sysTxt.style.color = "var(--text-muted)";
+                els.kpi.sysBar.style.background = "var(--text-muted)";
+            }
+        }
+        init();
+    </script>
+</body>
+</html>

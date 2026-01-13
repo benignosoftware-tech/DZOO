@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Financial Simulator | Executive Studio V8.7</title>
+    <style>
+        :root {
+            /* Palette Existante */
+            --primary-navy: #0f172a;
+            --primary-blue: #1e3a5f;
+            --primary-light: #334155;
+            --accent-green: #15803d;
+            --accent-orange: #c2410c;
+            --accent-red: #b91c1c;
+            
+            /* Palette Banque */
+            --accent-gold: #d97706;
+            --bg-bank: #fffbeb;
+            
+            /* Backgrounds */
+            --bg-app: #f1f5f9;
+            --bg-sidebar: #ffffff;
+            --bg-section: #f8fafc;
+            
+            /* Text */
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            
+            /* UI */
+            --rail-width: 72px;
+            --sidebar-width: 340px;
+            --radius-md: 6px;
+            --radius-lg: 8px;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-app);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            font-size: 14px;
+        }
+
+        /* --- 1. NAVIGATION RAIL --- */
+        .nav-rail {
+            width: var(--rail-width);
+            background: var(--primary-navy);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            z-index: 20;
+            flex-shrink: 0;
+            color: white;
+            justify-content: space-between;
+        }
+
+        .rail-top, .rail-bottom {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            width: 100%;
+        }
+
+        .app-logo {
+            font-weight: 800;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: white;
+            letter-spacing: -1px;
+        }
+
+        .rail-btn {
+            width: 44px; height: 44px;
+            border-radius: 12px; border: none;
+            background: transparent; color: #94a3b8;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s ease; position: relative;
+        }
+        .rail-btn:hover { background: rgba(255, 255, 255, 0.1); color: white; }
+        .rail-btn svg { width: 22px; height: 22px; }
+        
+        /* État actif pour les boutons du rail (comme la banque) */
+        .rail-btn.active {
+            background: rgba(255, 255, 255, 0.15); color: white;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2);
+        }
+
+        /* Bouton Spécial FluxSim (Bleu) */
+        .rail-btn.btn-sim {
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+        .rail-btn.btn-sim:hover { background: rgba(56, 189, 248, 0.25); color: #fff; }
+
+        /* Bouton Spécial Banque (Or) */
+        .rail-btn.btn-bank {
+            color: #fbbf24;
+            position: relative;
+        }
+        .rail-btn.btn-bank.active {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+            border: 1px solid rgba(251, 191, 36, 0.3);
+        }
+        /* Indicateur de verrouillage pour Banque */
+        .rail-btn.btn-bank::after {
+            content: '🔒';
+            position: absolute;
+            top: 0;
+            right: 0;
+            font-size: 0.7rem;
+        }
+
+
+        .rail-divider { width: 30px; height: 1px; background: rgba(255,255,255,0.1); margin: 4px 0; }
+
+        /* Switches */
+        .switch-container {
+            display: flex; flex-direction: column; align-items: center; gap: 6px; 
+            cursor: pointer; margin-bottom: 5px;
+            position: relative;
+        }
+        /* Indicateur de verrouillage pour IA et Expert */
+        .switch-container::after {
+            content: '🔒';
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            font-size: 0.7rem;
+        }
+
+        .switch-label {
+            font-size: 0.65rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.5px;
+        }
+        .switch-track {
+            width: 42px; height: 24px; background: #334155; border-radius: 12px;
+            position: relative; transition: background 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .switch-thumb {
+            width: 18px; height: 18px; background: white; border-radius: 50%;
+            position: absolute; top: 2px; left: 2px; transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        .switch-container.active .switch-label { color: #10b981; }
+        .switch-container.active .switch-track { background: #10b981; border-color: #10b981; }
+        .switch-container.active .switch-thumb { transform: translateX(18px); }
+
+
+        /* --- 2. SIDEBAR INPUTS --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-light);
+            display: flex; flex-direction: column; height: 100%; z-index: 10;
+        }
+
+        .sidebar-header { padding: 20px 24px; border-bottom: 1px solid var(--border-light); }
+        .brand-title { font-size: 0.85rem; font-weight: 700; color: var(--primary-navy); text-transform: uppercase; letter-spacing: 0.5px; }
+        .brand-sub { font-size: 0.7rem; color: var(--text-muted); }
+
+        .accordion-container { flex: 1; overflow-y: auto; padding: 0; }
+        .acc-item { border-bottom: 1px solid var(--border-light); }
+        
+        .acc-header {
+            padding: 14px 24px; background: white; cursor: pointer; font-weight: 600; font-size: 0.8rem;
+            display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;
+        }
+        .acc-header:hover { background: var(--bg-section); }
+        .acc-header.active { background: #f1f5f9; color: var(--primary-navy); }
+        .acc-header::after { content: '▼'; font-size: 0.65rem; color: var(--text-muted); transition: 0.2s; }
+        .acc-header.active::after { transform: rotate(180deg); }
+        
+        .acc-content { display: none; padding: 16px 24px; background: var(--bg-section); border-top: 1px solid var(--border-light); }
+        .acc-content.open { display: block; }
+
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-size: 0.7rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; }
+        .input-hint { font-size: 0.65rem; color: #94a3b8; font-weight: normal; margin-left: 4px; text-transform: none;}
+        
+        input[type="number"], input[type="text"], select {
+            width: 100%; padding: 8px 10px; border: 1px solid var(--border-light); border-radius: var(--radius-md);
+            font-size: 0.85rem; background: white; transition: 0.2s;
+        }
+        input:focus, select:focus { border-color: var(--primary-blue); outline: none; box-shadow: 0 0 0 2px rgba(30,58,95,0.1); }
+
+        /* --- 3. MAIN CONTENT --- */
+        .main-content {
+            flex: 1; display: flex; flex-direction: column; background: var(--bg-app); overflow: hidden; position: relative;
+        }
+
+        .scroll-area { flex: 1; overflow-y: auto; padding: 30px 40px; }
+
+        .project-header { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; }
+        .project-badge { background: var(--primary-navy); color: white; padding: 6px 12px; border-radius: 4px; font-weight: 800; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; }
+        .project-title { font-size: 1.5rem; font-weight: 700; color: var(--text-main); }
+
+        .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px; }
+        .kpi-card { background: white; border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-sm); }
+        .kpi-head { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .kpi-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); letter-spacing: 0.5px; }
+        .kpi-val { font-size: 1.8rem; font-weight: 700; color: var(--text-main); font-family: 'SF Mono', monospace; letter-spacing: -0.5px; }
+        .kpi-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .dot.blue { background: #3b82f6; } .dot.red { background: #ef4444; } .dot.green { background: #10b981; }
+
+        .dash-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; padding-bottom: 40px; }
+        .card { background: white; border: 1px solid var(--border-light); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
+        .card-head { padding: 14px 20px; background: var(--bg-section); border-bottom: 1px solid var(--border-light); font-size: 0.8rem; font-weight: 700; color: var(--text-main); display: flex; gap: 8px; align-items: center; }
+        .card-body { padding: 20px; }
+
+        .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .m-box { background: var(--bg-section); padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--border-light); }
+        .m-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; }
+        .m-val { font-size: 1.1rem; font-weight: 700; color: var(--text-main); font-family: monospace; }
+        
+        .cost-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.85rem; align-items: center; }
+        .cost-label { width: 110px; font-weight: 500; }
+        .cost-bar-bg { flex: 1; height: 6px; background: #f1f5f9; margin: 0 12px; border-radius: 3px; overflow: hidden; }
+        .cost-bar { height: 100%; border-radius: 3px; }
+        .cost-num { width: 80px; text-align: right; font-weight: 600; font-family: monospace; }
+        .c-loyer { background: #3b82f6; } .c-staff { background: #6366f1; } .c-market { background: #f59e0b; }
+        .c-tech { background: #8b5cf6; } .c-other { background: #64748b; }
+
+        .ops-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+        .op-item { background: var(--bg-section); padding: 12px 8px; text-align: center; border-radius: var(--radius-md); border: 1px solid var(--border-light); }
+        .op-val { font-weight: 700; font-size: 1rem; display: block; margin-bottom: 4px; }
+        .op-lbl { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; }
+
+        /* --- PROMPT GENERATOR STYLES --- */
+        .overlay-view { display: none; height: 100%; background: white; flex-direction: column; }
+        .overlay-view.active { display: flex; }
+        
+        .prompt-header { 
+            padding: 20px; border-bottom: 1px solid var(--border-light); 
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f8fafc;
+        }
+        
+        .prompt-body { 
+            flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 15px; 
+            background: #f1f5f9;
+        }
+
+        .prompt-actions { display: flex; gap: 10px; }
+
+        .btn-gen {
+            background: var(--primary-navy); color: white; border: none; padding: 10px 20px;
+            border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px;
+        }
+        .btn-gen:hover { background: var(--primary-blue); }
+
+        .btn-copy {
+            background: white; border: 1px solid var(--border-light); padding: 10px 20px;
+            border-radius: 6px; font-weight: 600; cursor: pointer; color: var(--text-main);
+        }
+        .btn-copy:hover { background: #f1f5f9; }
+
+        .btn-reset {
+            background: transparent; border: none; color: var(--accent-red); cursor: pointer;
+            text-decoration: underline; font-size: 0.85rem; margin-left: auto;
+        }
+
+        #ai-prompt-area {
+            flex: 1; width: 100%; padding: 15px; border: 1px solid var(--border-light);
+            border-radius: 8px; font-family: 'SF Mono', 'Consolas', monospace; font-size: 0.85rem;
+            resize: none; line-height: 1.5; color: var(--primary-navy);
+            background: white;
+        }
+
+        /* Utils */
+        .hidden { display: none !important; }
+        .text-green { color: var(--accent-green); } .text-red { color: var(--accent-red); }
+        .status-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; }
+        .status-viable { background: #dcfce7; color: var(--accent-green); }
+        .status-tendu { background: #fef3c7; color: var(--accent-orange); }
+        .status-impossible { background: #fee2e2; color: var(--accent-red); }
+
+        /* STYLE BANQUE (SIMPLE) */
+        #view-bank { background-color: var(--bg-bank); }
+        .bank-container {
+            max-width: 800px; margin: 0 auto; width: 100%; padding: 40px; display: flex; flex-direction: column; gap: 30px;
+        }
+        .bank-card {
+            background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 15px rgba(217, 119, 6, 0.1); border: 1px solid rgba(217, 119, 6, 0.2);
+        }
+        .bank-slider-row { margin-bottom: 25px; }
+        .bank-slider-header { display: flex; justify-content: space-between; font-weight: 700; color: var(--primary-navy); margin-bottom: 10px; }
+        input[type=range] { width: 100%; accent-color: var(--accent-gold); cursor: pointer; }
+        
+        .bank-result-box { text-align: center; margin-top: 10px; }
+        .bank-big-val { font-size: 3rem; font-weight: 800; color: var(--primary-navy); line-height: 1; margin: 10px 0; }
+        .bank-label { text-transform: uppercase; font-size: 0.7rem; color: #64748b; letter-spacing: 1px; font-weight: 700; }
+        
+        .traffic-light {
+            display: flex; gap: 10px; justify-content: center; margin-top: 20px;
+        }
+        .light { width: 20px; height: 20px; border-radius: 50%; opacity: 0.2; background: #ccc; transition: 0.3s; }
+        .light.red.active { background: #ef4444; opacity: 1; box-shadow: 0 0 15px #ef4444; }
+        .light.orange.active { background: #f59e0b; opacity: 1; box-shadow: 0 0 15px #f59e0b; }
+        .light.green.active { background: #10b981; opacity: 1; box-shadow: 0 0 15px #10b981; }
+
+        @media print { .nav-rail, .sidebar { display: none; } .scroll-area { padding: 0; } }
+    </style>
+</head>
+<body>
+
+    <nav class="nav-rail">
+        <div class="rail-top">
+            <div class="app-logo">ES</div>
+            
+            <button class="rail-btn" onclick="triggerImport()" title="Open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15v4c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></button>
+            <button class="rail-btn" onclick="triggerExport()" title="Save As..."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>
+            <button class="rail-btn" onclick="window.print()" title="Export PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></button>
+            
+            <div class="rail-divider"></div>
+
+            <button class="rail-btn btn-bank" id="btn-mode-bank" onclick="toggleMode('bank')" title="Bank Loan Simulator">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18M5 21v-7M19 21v-7M4 10h16v4h-16zM12 2l-10 6h20z"/>
+                </svg>
+            </button>
+            
+            <button class="rail-btn btn-sim" onclick="window.open('fluxsim.html', '_blank')" title="Flux Simulation (FluxSim)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+            </button>
+        </div>
+        
+        <div class="rail-bottom">
+            <div class="rail-divider"></div>
+            
+            <div class="switch-container" id="btn-mode-ai" onclick="toggleMode('ai')" title="Activate AI">
+                <span class="switch-label">AI</span>
+                <div class="switch-track"><div class="switch-thumb"></div></div>
+            </div>
+
+            <div class="switch-container" id="btn-mode-expert" onclick="toggleMode('expert')" title="Expert Mode">
+                <span class="switch-label">EXPERT</span>
+                <div class="switch-track"><div class="switch-thumb"></div></div>
+            </div>
+        </div>
+    </nav>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="brand-title">Executive Studio</div>
+            <div class="brand-sub">Project Parameters</div>
+        </div>
+
+        <div class="accordion-container">
+            <div class="acc-item">
+                <div class="acc-header active" onclick="toggleAcc(this)">Business Model</div>
+                <div class="acc-content open">
+                    <div class="form-group"><label>Entry Price (€)</label><input type="number" id="Prix_Entree" value="15"></div>
+                    <div class="form-group"><label>Target Flow (p/h)</label><input type="number" id="Objectif_Flux" value="40"></div>
+                    <div class="form-group"><label>Opening Hours/Day</label><input type="number" id="Heures_Ouverture_Jour" value="8"></div>
+                    <div class="form-group"><label>Opening Months/Year</label><input type="number" id="Mois_Ouverture_An" value="12"></div>
+                    <div class="form-group"><label>Opening Days/Month</label><select id="Jours_Ouverture_Mois"><option value="21">21 days (5/7)</option><option value="26" selected>26 days (6/7)</option><option value="30">30 days (7/7)</option></select></div>
+                    <div class="form-group"><label>Weekday Fill (%)</label><input type="number" id="Taux_Semaine" value="50"></div>
+                    <div class="form-group"><label>Weekend Fill (%)</label><input type="number" id="Taux_Weekend" value="85"></div>
+                </div>
+            </div>
+
+            <div class="acc-item">
+                <div class="acc-header" onclick="toggleAcc(this)">Operations</div>
+                <div class="acc-content">
+                    <div class="form-group"><label>Pers/Group</label><input type="number" id="Pers_Par_Groupe" value="4"></div>
+                    <div class="form-group"><label>Duration (min)</label><input type="number" id="Duree_Experience" value="25"></div>
+                    <div class="form-group"><label>Min Interval (min) <span class="input-hint">(Staff)</span></label><input type="number" id="Intervalle_Min_Entree" value="5"></div>
+                    <div class="form-group"><label>Headset Stock <span class="input-hint">(Hardware)</span></label><input type="number" id="Nombre_Casques_Dispo" value="20"></div>
+                </div>
+            </div>
+
+            <div class="acc-item">
+                <div class="acc-header" onclick="toggleAcc(this)">Investment</div>
+                <div class="acc-content">
+                    <div class="form-group"><label>Works (€)</label><input type="number" id="Capex_Travaux" value="50000"></div>
+                    <div class="form-group"><label>Equipment (€)</label><input type="number" id="Capex_Materiel" value="40000"></div>
+                    <div class="form-group"><label>Launch (€)</label><input type="number" id="Capex_Lancement" value="10000"></div>
+                </div>
+            </div>
+
+            <div class="acc-item">
+                <div class="acc-header" onclick="toggleAcc(this)">Fixed Costs</div>
+                <div class="acc-content">
+                    <div class="form-group"><label>Total Surface (m²)</label><input type="number" id="Surface_Totale_Dispo" value="200"></div>
+                    <div class="form-group"><label>Rent (€/m²)</label><input type="number" id="Cout_Location_m2" value="25"></div>
+                    <div class="form-group"><label>Staff Productivity <span class="input-hint">(Clients/Staff)</span></label><input type="number" id="Ratio_Clients_Par_Staff" value="25"></div>
+                    <div class="form-group"><label>Staff Salary (loaded) (€)</label><input type="number" id="Cout_Operateur_Mensuel" value="2800"></div>
+                    <div class="form-group"><label>Marketing (%)</label><input type="number" id="Marketing_Part_CA" value="5"></div>
+                    <div class="form-group"><label>Others (€)</label><input type="number" id="Autres_Couts_Fixes" value="2000"></div>
+                </div>
+            </div>
+            
+            <div class="acc-item">
+                <div class="acc-header" onclick="toggleAcc(this)">Advanced Options</div>
+                <div class="acc-content">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                        <label style="margin:0">Bar/Snack</label><input type="checkbox" id="Opt_Bar" style="width:auto">
+                    </div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+                        <label style="margin:0">Boutique</label><input type="checkbox" id="Opt_Merch" style="width:auto">
+                    </div>
+                    <div class="form-group"><label>B2B Share (%)</label><input type="number" id="Part_CA_B2B" value="10"></div>
+                    <div class="form-group"><label>B2B Price (€/h)</label><input type="number" id="Prix_Heure_B2B" value="500"></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div id="view-simulator" class="scroll-area">
+            
+            <div class="project-header">
+                <div class="project-badge">CONFIGURATOR Alpha</div>
+                <h1 class="project-title">Digital Zoo of the Past</h1>
+            </div>
+
+            <div class="kpi-row">
+                <div class="kpi-card">
+                    <div class="kpi-head"><span class="kpi-label">Annual Revenue</span><div class="dot blue"></div></div>
+                    <div class="kpi-val" id="res-ca">- €</div>
+                    <div class="kpi-sub">N+1 Projection</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-head"><span class="kpi-label">Total Costs</span><div class="dot red"></div></div>
+                    <div class="kpi-val" id="res-cout">- €</div>
+                    <div class="kpi-sub">Fixed & Var. Charges</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-head"><span class="kpi-label">Net Profit</span><div class="dot green"></div></div>
+                    <div class="kpi-val" id="res-net">- €</div>
+                    <div class="kpi-sub" id="res-marge">Margin: -%</div>
+                </div>
+            </div>
+
+            <div class="dash-grid">
+                <div class="card">
+                    <div class="card-head">📊 Indicators</div>
+                    <div class="card-body">
+                        <div class="metrics-grid">
+                            <div class="m-box"><div class="m-label">Investment</div><div class="m-val" id="res-capex">- €</div></div>
+                            <div class="m-box"><div class="m-label">Year 1 Cashflow</div><div class="m-val" id="res-cash">- €</div></div>
+                            <div class="m-box"><div class="m-label">ROI</div><div class="m-val text-green" id="res-roi">- months</div></div>
+                            <div class="m-box"><div class="m-label">Margin</div><div class="m-val" id="res-marge-kpi">-%</div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">📉 Annual Costs <span style="margin-left:auto; font-weight:400" id="res-total-cost-mini"></span></div>
+                    <div class="card-body">
+                        <div id="cost-bars"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">⚙️ Sizing</div>
+                    <div class="card-body">
+                        <div class="ops-grid">
+                            <div class="op-item"><span class="op-val" id="op-surf">-</span><span class="op-lbl">m²</span></div>
+                            <div class="op-item"><span class="op-val" id="op-staff">-</span><span class="op-lbl">Staff</span></div>
+                            <div class="op-item"><span class="op-val" id="op-flux">-</span><span class="op-lbl">Flow/h</span></div>
+                            <div class="op-item"><span class="op-val" id="op-limit">-</span><span class="op-lbl">Limit</span></div>
+                            <div class="op-item" id="box-sat"><span class="op-val" id="op-sat">-%</span><span class="op-lbl">Satur.</span></div>
+                        </div>
+                        <div style="margin-top:10px; font-size:0.75rem; color:var(--text-muted); text-align:center;" id="op-msg">
+                            
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">🎯 Analysis</div>
+                    <div class="card-body">
+                        <div id="status-badge" style="margin-bottom:12px;"></div>
+                        <div id="alert-list" style="font-size:0.85rem; color:#b91c1c; line-height:1.6;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-bank" class="overlay-view">
+            <div class="prompt-header">
+                <div style="font-weight:700; font-size:1.1rem; color:var(--primary-navy);">
+                    💰 Loan Simulator
+                </div>
+                <button onclick="toggleMode('bank')" style="border:none; background:transparent; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            
+            <div class="bank-container">
+                <div class="bank-card">
+                    <div style="text-align:center; margin-bottom:30px;">
+                        <h2 style="color:var(--primary-navy); margin-bottom:5px;">Does the Bank say YES?</h2>
+                        <p style="color:#64748b;">Adjust sliders to see if your profits cover the credit.</p>
+                    </div>
+
+                    <div class="bank-slider-row">
+                        <div class="bank-slider-header">
+                            <span>Borrowed Amount</span>
+                            <span id="txt-bank-amount">50 000 €</span>
+                        </div>
+                        <input type="range" id="bank-amount" min="10000" max="200000" step="1000" value="50000" oninput="updateBankUI()">
+                    </div>
+
+                    <div class="bank-slider-row">
+                        <div class="bank-slider-header">
+                            <span>Duration (Years)</span>
+                            <span id="txt-bank-years">5 years</span>
+                        </div>
+                        <input type="range" id="bank-years" min="2" max="10" step="1" value="5" oninput="updateBankUI()">
+                    </div>
+
+                    <div class="bank-slider-row">
+                        <div class="bank-slider-header">
+                            <span>Interest Rate</span>
+                            <span id="txt-bank-rate">3.5 %</span>
+                        </div>
+                        <input type="range" id="bank-rate" min="1" max="8" step="0.1" value="3.5" oninput="updateBankUI()">
+                    </div>
+                </div>
+
+                <div class="bank-card" style="border-color:var(--border-light); box-shadow:none;">
+                    <div style="display:flex; justify-content:space-around;">
+                        <div class="bank-result-box">
+                            <div class="bank-label">TO REPAY / MONTH</div>
+                            <div class="bank-big-val" id="val-bank-pmt">0 €</div>
+                        </div>
+                        <div class="bank-result-box">
+                            <div class="bank-label">REMAINING CASH (NET)</div>
+                            <div class="bank-big-val" id="val-bank-cash" style="color:var(--accent-green)">0 €</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:30px; text-align:center;">
+                        <div id="bank-verdict-text" style="font-weight:800; font-size:1.2rem; margin-bottom:10px;">-</div>
+                        <div class="traffic-light">
+                            <div class="light red" id="light-red"></div>
+                            <div class="light orange" id="light-orange"></div>
+                            <div class="light green" id="light-green"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-ai" class="overlay-view">
+            <div class="prompt-header">
+                <div style="font-weight:700; font-size:1.1rem; color:var(--primary-navy);">
+                    ⚡ AI Analysis Generator
+                </div>
+                <button onclick="toggleMode('ai')" style="border:none; background:transparent; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            
+            <div class="prompt-body">
+                <div class="prompt-actions">
+                    <button class="btn-gen" onclick="generateAnalysisPrompt()">
+                        <span>🚀 Generate Analysis</span>
+                    </button>
+                    <button class="btn-copy" onclick="copyPrompt()">
+                        <span>📋 Copy</span>
+                    </button>
+                    <button class="btn-reset" onclick="document.getElementById('ai-prompt-area').value=''">
+                        Clear
+                    </button>
+                </div>
+                <textarea id="ai-prompt-area" placeholder="Click on 'Generate' to create a prompt containing all your detailed statistics (Flow, Saturation, Costs), ready to be sent to an external AI (ChatGPT, Gemini, etc.)."></textarea>
+            </div>
+        </div>
+
+        <div id="view-expert" class="overlay-view" style="align-items:center; justify-content:center;">
+            <div style="text-align:center;">
+                <div style="font-size:3rem; margin-bottom:10px;">🧠</div>
+                <h2>Expert Mode</h2>
+                <p style="color:#64748b">Detailed analysis of flows and amortization tables.</p>
+                <button onclick="toggleMode('expert')" style="margin-top:20px; padding:10px 20px; background:white; border:1px solid #e2e8f0; border-radius:6px; cursor:pointer;">Close</button>
+            </div>
+        </div>
+    </main>
+
+    <input type="file" id="file-input" style="display:none" accept=".json">
+
+    <script>
+        // --- 1. CONFIGURATION ---
+        const inputsIDs = [
+            'Prix_Entree', 'Objectif_Flux', 'Heures_Ouverture_Jour', 'Mois_Ouverture_An', 'Taux_Semaine', 'Taux_Weekend', 'Jours_Ouverture_Mois',
+            'Pers_Par_Groupe', 'Duree_Experience', 'Intervalle_Min_Entree', 'Nombre_Casques_Dispo',
+            'Capex_Travaux', 'Capex_Materiel', 'Capex_Lancement',
+            'Surface_Totale_Dispo', 'Cout_Location_m2', 'Ratio_Clients_Par_Staff', 'Cout_Operateur_Mensuel', 'Marketing_Part_CA', 'Autres_Couts_Fixes',
+            'Opt_Bar', 'Opt_Merch', 'Part_CA_B2B', 'Prix_Heure_B2B'
+        ];
+
+        function getInputs() {
+            let data = {};
+            inputsIDs.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) data[id] = (el.type === 'checkbox') ? el.checked : parseFloat(el.value) || 0;
+            });
+            // Variables internes non exposées
+            data.Revenu_Annexe = 0; 
+            return data;
+        }
+
+        // --- 2. MOTEUR DE CALCUL V8 (TRIPLE CONTRAINTE) ---
+        function calculate() {
+            const d = getInputs();
+
+            // A. CAPACITÉ TECHNIQUE (ACCUEIL)
+            const flux_max_accueil = (60 / d.Intervalle_Min_Entree) * d.Pers_Par_Groupe;
+
+            // B. CAPACITÉ HARDWARE (CASQUES)
+            const rotations_par_heure = 60 / d.Duree_Experience;
+            const flux_max_hardware = d.Nombre_Casques_Dispo * rotations_par_heure;
+
+            // C. FLUX RÉEL
+            const flux_reel = Math.min(d.Objectif_Flux, flux_max_accueil, flux_max_hardware);
+
+            // D. Identification du Facteur Limitant
+            let facteur_limitant = "Demand";
+            if (flux_reel === flux_max_hardware && flux_reel < d.Objectif_Flux) facteur_limitant = "Headsets";
+            else if (flux_reel === flux_max_accueil && flux_reel < d.Objectif_Flux) facteur_limitant = "Staff/Welcome";
+
+            // E. Saturation
+            const max_tech_absolu = Math.min(flux_max_accueil, flux_max_hardware);
+            const saturation = (flux_reel / max_tech_absolu) * 100;
+
+            // F. Calculs Dérivés
+            const intervalle_operationnel = (60 / (flux_reel / d.Pers_Par_Groupe));
+            const casques_utilises = Math.ceil((d.Duree_Experience / intervalle_operationnel) * d.Pers_Par_Groupe);
+            
+            const staff = Math.max(1, Math.ceil(flux_reel / d.Ratio_Clients_Par_Staff)); 
+            
+            // Finance
+            const flux_avg = flux_reel * ((d.Taux_Semaine*5 + d.Taux_Weekend*2)/700); 
+            const ca_mensuel = flux_avg * d.Heures_Ouverture_Jour * d.Jours_Ouverture_Mois * d.Prix_Entree;
+            const ca_annuel = ca_mensuel * d.Mois_Ouverture_An;
+            const ca_total = ca_annuel * (1 + (d.Part_CA_B2B/100)); 
+
+            const c_loyer = d.Surface_Totale_Dispo * d.Cout_Location_m2 * 12; 
+            const c_staff = staff * d.Cout_Operateur_Mensuel * 12;
+            const c_market = ca_total * (d.Marketing_Part_CA / 100);
+            const c_tech = (flux_reel/2) * 150 * 12; 
+            const c_autre = d.Autres_Couts_Fixes * 12;
+            const cout_total = c_loyer + c_staff + c_market + c_tech + c_autre;
+
+            const net = ca_total - cout_total;
+            const marge = (ca_total > 0) ? (net / ca_total) * 100 : 0;
+            const capex = d.Capex_Travaux + d.Capex_Materiel + d.Capex_Lancement;
+            const roi = (net > 0) ? (capex / (net/12)) : 0;
+
+            return {
+                ca: ca_total, cout: cout_total, net: net, marge: marge,
+                capex: capex, roi: roi, cash: net - capex,
+                ops: { 
+                    surf: d.Surface_Totale_Dispo, 
+                    staff: staff, 
+                    casques_utilises: casques_utilises,
+                    stock_casques: d.Nombre_Casques_Dispo,
+                    flux: flux_reel, 
+                    limit: facteur_limitant,
+                    sat: saturation
+                },
+                details: { Loyer: c_loyer, Staff: c_staff, Marketing: c_market, Tech: c_tech, Autres: c_autre }
+            };
+        }
+
+        // --- 3. UI UPDATE (EXISTANT) ---
+        function updateUI() {
+            const res = calculate();
+            const fmt = (n) => Math.round(n).toLocaleString('fr-FR') + ' €';
+
+            document.getElementById('res-ca').innerText = fmt(res.ca);
+            document.getElementById('res-cout').innerText = fmt(res.cout);
+            const netEl = document.getElementById('res-net');
+            netEl.innerText = fmt(res.net);
+            netEl.style.color = res.net > 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+            document.getElementById('res-marge').innerText = "Margin: " + res.marge.toFixed(1) + "%";
+
+            document.getElementById('res-capex').innerText = fmt(res.capex);
+            document.getElementById('res-cash').innerText = fmt(res.cash);
+            document.getElementById('res-roi').innerText = res.roi > 0 ? res.roi.toFixed(1) + " months" : "Infinite";
+            document.getElementById('res-marge-kpi').innerText = res.marge.toFixed(1) + "%";
+
+            // Dimensionnement
+            document.getElementById('op-surf').innerText = res.ops.surf;
+            document.getElementById('op-staff').innerText = res.ops.staff;
+            document.getElementById('op-flux').innerText = Math.round(res.ops.flux);
+            document.getElementById('op-limit').innerText = res.ops.limit;
+            
+            // Saturation logic
+            document.getElementById('op-sat').innerText = res.ops.sat.toFixed(0) + "%";
+            const boxSat = document.getElementById('box-sat');
+            if(res.ops.sat > 95) { boxSat.style.background = '#fee2e2'; boxSat.style.borderColor = 'red'; }
+            else if(res.ops.sat > 70) { boxSat.style.background = '#fef3c7'; boxSat.style.borderColor = '#f59e0b'; }
+            else { boxSat.style.background = 'var(--bg-section)'; boxSat.style.borderColor = 'var(--border-light)'; }
+
+            // Message contextuel Limite
+            const msgEl = document.getElementById('op-msg');
+            if (res.ops.limit === 'Headsets') {
+                msgEl.innerHTML = `<span style="color:#b91c1c">⚠️ Limited by headset stock (${res.ops.stock_casques}). Increase stock to reach the target.</span>`;
+            } else if (res.ops.limit === 'Staff/Welcome') {
+                msgEl.innerHTML = `<span style="color:#c2410c">⚠️ Limited by entry interval. Reduce the interval to increase throughput.</span>`;
+            } else {
+                msgEl.innerHTML = "Sizing OK. Limited by the business objective.";
+            }
+
+            const max = res.cout;
+            const container = document.getElementById('cost-bars');
+            container.innerHTML = '';
+            const addBar = (l, v, c) => {
+                const p = (v/max)*100;
+                container.innerHTML += `
+                <div class="cost-row">
+                    <div class="cost-label">${l}</div>
+                    <div class="cost-bar-bg"><div class="cost-bar ${c}" style="width:${p}%"></div></div>
+                    <div class="cost-num">${fmt(v)}</div>
+                </div>`;
+            };
+            addBar('Rent & Charges', res.details.Loyer, 'c-loyer');
+            addBar('Staff', res.details.Staff, 'c-staff');
+            addBar('Marketing', res.details.Marketing, 'c-market');
+            addBar('Hardware & Tech', res.details.Tech, 'c-tech');
+            addBar('Other Costs', res.details.Autres, 'c-other');
+
+            const status = document.getElementById('status-badge');
+            const alerts = document.getElementById('alert-list');
+            alerts.innerHTML = "";
+            if (res.net < 0) {
+                status.innerHTML = `<span class="status-badge status-impossible">UNPROFITABLE</span>`;
+                alerts.innerHTML += "<div>• Increase flow, price or reduce surface/staff.</div>";
+            } else if (res.marge < 15) {
+                status.innerHTML = `<span class="status-badge status-tendu">RISKY</span>`;
+                alerts.innerHTML += "<div>• Low margin (<15%). Watch out for fixed costs.</div>";
+            } else {
+                status.innerHTML = `<span class="status-badge status-viable">VIABLE</span>`;
+                alerts.innerHTML = "<div style='color:var(--accent-green)'>✓ Indicators in the green.</div>";
+            }
+            
+            // Mise à jour auto de la banque si ouverte
+            if(activeMode === 'bank') {
+                updateBankUI();
+            }
+        }
+
+        // --- LOGIQUE BANQUE ---
+        function updateBankUI() {
+            const res = calculate();
+            const netMensuel = res.net / 12; 
+
+            const montant = parseFloat(document.getElementById('bank-amount').value);
+            const annees = parseFloat(document.getElementById('bank-years').value);
+            const taux = parseFloat(document.getElementById('bank-rate').value);
+
+            document.getElementById('txt-bank-amount').innerText = Math.round(montant).toLocaleString('fr-FR') + ' €';
+            document.getElementById('txt-bank-years').innerText = annees + ' years';
+            document.getElementById('txt-bank-rate').innerText = taux + ' %';
+
+            const r = (taux / 100) / 12;
+            const n = annees * 12;
+            const mensualite = montant * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+            const reste = netMensuel - mensualite;
+
+            document.getElementById('val-bank-pmt').innerText = Math.round(mensualite).toLocaleString('fr-FR') + ' €';
+            const elReste = document.getElementById('val-bank-cash');
+            elReste.innerText = Math.round(reste).toLocaleString('fr-FR') + ' €';
+            
+            const red = document.getElementById('light-red');
+            const orange = document.getElementById('light-orange');
+            const green = document.getElementById('light-green');
+            const verdictTxt = document.getElementById('bank-verdict-text');
+
+            red.classList.remove('active'); orange.classList.remove('active'); green.classList.remove('active');
+
+            if (netMensuel < 0) {
+                red.classList.add('active');
+                verdictTxt.innerText = "IMPOSSIBLE (ALREADY DEFICIT)";
+                verdictTxt.style.color = "#ef4444";
+                elReste.style.color = "#ef4444";
+            } else if (reste < 0) {
+                red.classList.add('active');
+                verdictTxt.innerText = "REFUSED (NOT COVERED)";
+                verdictTxt.style.color = "#ef4444";
+                elReste.style.color = "#ef4444";
+            } else if (reste < (mensualite * 0.3)) {
+                orange.classList.add('active');
+                verdictTxt.innerText = "RISKY (TOO TIGHT)";
+                verdictTxt.style.color = "#f59e0b";
+                elReste.style.color = "#f59e0b";
+            } else {
+                green.classList.add('active');
+                verdictTxt.innerText = "GRANTED (SOLID FILE)";
+                verdictTxt.style.color = "#10b981";
+                elReste.style.color = "#10b981";
+            }
+        }
+
+
+        // --- 4. INTERACTIONS ---
+        function toggleAcc(h) { h.classList.toggle('active'); h.nextElementSibling.classList.toggle('open'); }
+        
+        let activeMode = null;
+        // --- SÉCURISATION DES MODES EXPERT, IA ET BANQUE ---
+        let unlockedModes = { ai: false, expert: false, bank: false };
+        const adminCode = "75017"; // Code d'administration (à changer en production)
+
+        function toggleMode(m) {
+            // Vérifier si le mode nécessite une protection et s'il n'est pas déjà déverrouillé
+            if (['ai', 'expert', 'bank'].includes(m) && !unlockedModes[m]) {
+                const code = prompt(`🔒 Secure Access: In development / Currently unavailable. ${m.toUpperCase()}. Entrez le code d'administration :`);
+                if (code !== adminCode) {
+                    alert("Code incorrect. Accès refusé.");
+                    return;
+                }
+                unlockedModes[m] = true; // Déverrouiller le mode si le code est correct
+            }
+
+            const btn = document.getElementById('btn-mode-'+m);
+            const view = document.getElementById('view-'+m);
+            const sim = document.getElementById('view-simulator');
+            
+            if(activeMode === m) {
+                if(btn) btn.classList.remove('active'); 
+                if(view) view.classList.remove('active'); 
+                if(sim) sim.classList.remove('hidden');
+                activeMode = null; 
+            } else {
+                if(activeMode) {
+                    const oldBtn = document.getElementById('btn-mode-'+activeMode);
+                    const oldView = document.getElementById('view-'+activeMode);
+                    if(oldBtn) oldBtn.classList.remove('active');
+                    if(oldView) oldView.classList.remove('active');
+                }
+                if(btn) btn.classList.add('active'); 
+                if(view) view.classList.add('active'); 
+                if(sim) sim.classList.add('hidden');
+                activeMode = m;
+
+                if(m === 'bank') updateBankUI();
+            }
+        }
+
+        function triggerImport() { document.getElementById('file-input').click(); }
+        
+        async function triggerExport() {
+            const d = getInputs();
+            const jsonStr = JSON.stringify(d, null, 2);
+            const blob = new Blob([jsonStr], {type:'application/json'});
+            if (window.showSaveFilePicker) {
+                try {
+                    const handle = await window.showSaveFilePicker({ suggestedName: 'simulation_v8.json', types: [{ description: 'JSON', accept: {'application/json': ['.json']} }] });
+                    const writable = await handle.createWritable(); await writable.write(blob); await writable.close(); return; 
+                } catch (err) {}
+            }
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'simulation_v8.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        }
+
+        document.getElementById('file-input').onchange = e => {
+            const r = new FileReader();
+            r.onload = ev => {
+                const d = JSON.parse(ev.target.result);
+                Object.keys(d).forEach(k => { const el = document.getElementById(k); if(el) el.type==='checkbox'?el.checked=d[k]:el.value=d[k]; });
+                updateUI();
+            };
+            r.readAsText(e.target.files[0]);
+        };
+
+        function generateAnalysisPrompt() {
+            const d = getInputs();
+            const res = calculate();
+            const fmt = (n) => Math.round(n).toLocaleString('fr-FR') + ' €';
+            const prompt = `Act as a Financial Expert. VR Project Data "Digital Zoo": Annual Revenue ${fmt(res.ca)}, Net ${fmt(res.net)} (Margin ${res.marge.toFixed(1)}%), Investment ${fmt(res.capex)}. Analyze the viability.`;
+            document.getElementById('ai-prompt-area').value = prompt.trim();
+        }
+
+        function copyPrompt() {
+            const area = document.getElementById('ai-prompt-area');
+            area.select();
+            document.execCommand('copy');
+            alert("Prompt copied!");
+        }
+
+        inputsIDs.forEach(id => { const el = document.getElementById(id); if(el) el.addEventListener(el.type==='checkbox'?'change':'input', updateUI); });
+        updateUI();
+    </script>
+</body>
+</html>
